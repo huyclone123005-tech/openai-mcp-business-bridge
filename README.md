@@ -1,27 +1,52 @@
 # OpenAI ↔ Business MCP Bridge
 
-Production-ready **Model Context Protocol (MCP)** server + **FastAPI OpenAI Bridge** connecting ChatGPT / OpenAI assistants securely to internal business documents, CRM records, and external services (Calendar/Email).
+Production-grade **Model Context Protocol (MCP) JSON-RPC 2.0 Server** + **FastAPI OpenAI Bridge** connecting ChatGPT / OpenAI / Claude assistants securely to internal business documents, CRM records, and calendar scheduling.
 
-## Included Capabilities (Verified with `pytest`)
-- **MCP JSON-RPC 2.0 Server (`mcp_server.py`):** Speaks standard `initialize`, `tools/list`, and `tools/call` over both `stdio` and Streamable HTTP.
-- **Document & Database Lookup:** `search_documents` & `list_crm_records` backed by SQLite (swappable to Postgres/Notion/Google Drive).
-- **Business Write Actions:** Idempotent `upsert_crm_record` and `schedule_calendar_event` with structured responses.
-- **Security & Auth (`openai_mcp_bridge.py`):** Constant-time Bearer token authentication (`hmac.compare_digest`), dynamic MCP-to-OpenAI tool schema conversion, and multi-turn tool execution loop.
-- **Hosting & Operations Guide:** See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for Fly.io / Railway / Cloudflare Workers comparison and production secret management.
+## Architecture
 
-## Run Tests
+```mermaid
+flowchart LR
+    Client["OpenAI / Claude / Custom Chat UI"] -->|"Bearer Auth (hmac.compare_digest)"| Bridge["FastAPI MCP Bridge (/mcp)"]
+    Bridge -->|"JSON-RPC 2.0 (stdio or HTTP)"| Server["BusinessMCPBackend"]
+    Server --> Docs["Document Search (SQLite/Postgres)"]
+    Server --> CRM["Idempotent CRM Upsert & Query"]
+    Server --> Cal["Calendar Event Scheduler"]
+```
+
+## Included Capabilities (7/7 `pytest` Verified)
+
+| Tool / Component | Capability | Security & Reliability |
+|---|---|---|
+| `initialize` & `tools/list` | Standard MCP handshake + dynamic OpenAI function-schema converter | Strict JSON-RPC 2.0 framing |
+| `search_documents` | Fast internal knowledge/SLA lookup | Clean empty-match handling |
+| `upsert_crm_record` | Create or update customer deal records | Idempotent upsert by `record_id` |
+| `list_crm_records` | Filter pipeline by stage | Typed SQLite persistence |
+| `schedule_calendar_event` | Book meetings with attendee list | Structured ISO-8601 payloads |
+| `/mcp` HTTP Endpoint | Streamable HTTP MCP transport | Constant-time Bearer token auth (`401`/`403`) |
+
+## Quickstart & Automated Verification
+
 ```bash
-pip install fastapi uvicorn httpx pytest
+pip install -r requirements.txt
 pytest test_bridge.py -v
 ```
+
+### Run via Docker
+```bash
+docker build -t openai-mcp-bridge .
+docker run -p 8000:8000 --env-file .env.example openai-mcp-bridge
+```
+
+See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for hosting comparison (Fly.io / Railway / Cloudflare Workers) and production secret rotation.
+
 ---
 
 ## Commercial Starter Kit & Fast Custom Deployment (24h Turnaround)
 
-- **All-in-One Commercial Bundle ($25 USD, Agency License, 5/5 `pytest` PASSED):**  
-  Get all 4 production Python engines (`OpenAI <-> MCP Bridge`, `29-Op Gmail Automation MCP`, `AI Marketing Intelligence`, `BPO Document Agent`) with `.env.example`, unified test runner, and commercial usage rights:  
+- **Live Portfolio & Interactive Demo:** https://huyclone123005-tech.github.io/
+- **All-in-One Commercial Starter Kit ($25 USD, Agency License, 28/28 `pytest` PASSED):**  
   https://huyclone.gumroad.com/l/sixskt
-- **Need custom integration, OAuth 2.0 setup, or a $25–$75 quick-fix delivered in 24h?**  
+- **Hire Dinh Huy for Custom MCP / OAuth 2.0 / OpenAI Deployment:**  
   - Freelancer: https://www.freelancer.com/u/hykalzik  
-  - Direct Contact / PayPal Business: `huyfa0952@gmail.com`  
-  - EVM Receive-Only (Base / Polygon / Arbitrum / ETH): `0x8C2c97795aaBbf63839d5C155b2C754db46D2ff6`
+  - Direct Email / PayPal: `huyfa0952@gmail.com`  
+  - EVM (Base / Polygon / Arbitrum / ETH): `0x8C2c97795aaBbf63839d5C155b2C754db46D2ff6`
